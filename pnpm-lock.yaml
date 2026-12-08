@@ -10,14 +10,14 @@ catalogs:
       specifier: 1.0.1
       version: 1.0.1
     '@cteic/prettier-config':
-      specifier: 1.0.1
-      version: 1.0.1
+      specifier: 1.1.1
+      version: 1.1.1
     '@cteic/tsconfig':
-      specifier: 1.0.1
-      version: 1.0.1
+      specifier: 1.0.2
+      version: 1.0.2
     '@cteic/vitest-config':
-      specifier: 1.0.1
-      version: 1.0.1
+      specifier: 1.0.2
+      version: 1.0.2
     '@tauri-apps/api':
       specifier: 2.12.4
       version: 2.12.4
@@ -82,10 +82,10 @@ importers:
     devDependencies:
       '@cteic/prettier-config':
         specifier: 'catalog:'
-        version: 1.0.1(prettier@3.10.1)
+        version: 1.1.1(prettier@3.10.1)
       '@cteic/tsconfig':
         specifier: 'catalog:'
-        version: 1.0.1(typescript@6.0.3)
+        version: 1.0.2(typescript@6.0.3)
       '@trath/eslint-config':
         specifier: workspace:*
         version: link:packages/eslint-config
@@ -122,10 +122,10 @@ importers:
     devDependencies:
       '@cteic/tsconfig':
         specifier: 'catalog:'
-        version: 1.0.1(typescript@6.0.3)
+        version: 1.0.2(typescript@6.0.3)
       '@cteic/vitest-config':
         specifier: 'catalog:'
-        version: 1.0.1(@vitest/coverage-v8@5.1.0)(vitest@5.1.0)
+        version: 1.0.2(@vitest/coverage-v8@5.1.0)(vitest@5.1.0)
       '@tauri-apps/cli':
         specifier: 'catalog:'
         version: 2.12.4
@@ -170,10 +170,10 @@ importers:
     devDependencies:
       '@cteic/tsconfig':
         specifier: 'catalog:'
-        version: 1.0.1(typescript@6.0.3)
+        version: 1.0.2(typescript@6.0.3)
       '@cteic/vitest-config':
         specifier: 'catalog:'
-        version: 1.0.1(@vitest/coverage-v8@5.1.0)(vitest@5.1.0)
+        version: 1.0.2(@vitest/coverage-v8@5.1.0)(vitest@5.1.0)
       '@trath/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
@@ -277,18 +277,18 @@ packages:
       eslint: ^10.0.0
       typescript: '>=5.8.0 <6.1.0'
 
-  '@cteic/prettier-config@1.0.1':
-    resolution: {integrity: sha512-r/yCMwWABD0kbhOBCZ8cNUh+vTiGKi5/XkD53kcpYhKJAPXBhEdeSDKBn1dojOxW2Wi3WXtvsnI124YZHyMMEQ==}
+  '@cteic/prettier-config@1.1.1':
+    resolution: {integrity: sha512-pY67xbKz06o2svy074YJr5Vz4C54haV446FxfTq1q9B3oEkQrPkdiTqv8jbwh8etxmQBMx6+KU8zhxieYaKuwA==}
     peerDependencies:
       prettier: ^3.0.0
 
-  '@cteic/tsconfig@1.0.1':
-    resolution: {integrity: sha512-/Peh1kyXO7XZljrDWoWt2LIF/9t2gYrnvKiN7x2qVOwSOV5Ci2Ci7Dq9jENbQRIREUib4i73Fxn/Mn01mNUvpg==}
+  '@cteic/tsconfig@1.0.2':
+    resolution: {integrity: sha512-7LAeei1LGGvssYyzRYSFL0v5IulFzAZb760RDQpj4g/xv6uekqTXHpNXXBh37zgWpEWcOET0q3/WE83uRawjmA==}
     peerDependencies:
       typescript: '>=5.8.0'
 
-  '@cteic/vitest-config@1.0.1':
-    resolution: {integrity: sha512-pjQYRQH/MAIJBvhBvA+ch8dg9pgPwBiyE/JBkxPaILvuzVUaDD8C6fEiyfCoqMjCXgN32I13ayQy6kQ9JLgQFA==}
+  '@cteic/vitest-config@1.0.2':
+    resolution: {integrity: sha512-ZvrDJtPJG0ae8MozESGAuUPVwfGhcHuT5M7cOM7fFUmp5jFT/tvTEEueimgPm7Ir/f94CkG0rgr5K0QGjP8MjQ==}
     peerDependencies:
       '@vitest/coverage-v8': ^5.0.0
       vitest: ^5.0.0
@@ -1553,7 +1553,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@cteic/prettier-config@1.0.1(prettier@3.10.1)':
+  '@cteic/prettier-config@1.1.1(prettier@3.10.1)':
     dependencies:
       '@ianvs/prettier-plugin-sort-imports': 4.7.1(prettier@3.10.1)
       prettier: 3.10.1
@@ -1564,11 +1564,11 @@ snapshots:
       - prettier-plugin-ember-template-tag
       - supports-color
 
-  '@cteic/tsconfig@1.0.1(typescript@6.0.3)':
+  '@cteic/tsconfig@1.0.2(typescript@6.0.3)':
     dependencies:
       typescript: 6.0.3
 
-  '@cteic/vitest-config@1.0.1(@vitest/coverage-v8@5.1.0)(vitest@5.1.0)':
+  '@cteic/vitest-config@1.0.2(@vitest/coverage-v8@5.1.0)(vitest@5.1.0)':
     dependencies:
       vitest: 5.1.0(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(jsdom@31.0.0)(vite@8.3.8(@types/node@24.19.2))
     optionalDependencies:
