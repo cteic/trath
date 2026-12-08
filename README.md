@@ -16,8 +16,16 @@ Tráth is Irish for "a time, a period".
   | Deep work | 90 minutes        | 20 minutes |
   | Stopwatch | Until you stop it | None       |
 
-- An optional 20-20-20 eye-break reminder: after every 20 minutes of work, a notification asks you
-  to look 20 feet away for 20 seconds. It counts work time only, so a pause delays it.
+- An optional 20-20-20 eye-break reminder: a notification asks you to look 20 feet away for 20
+  seconds. It counts work time only, so a pause delays it. It skips a 20-minute mark that falls 5
+  minutes or less before a break, because the break rests your eyes anyway:
+
+  | Mode      | Reminders                                      |
+  | --------- | ---------------------------------------------- |
+  | Pomodoro  | None. The only mark, at 20 minutes, is skipped |
+  | Deep work | Four, at 20, 40, 60 and 80 minutes             |
+  | Stopwatch | One every 20 minutes                           |
+
 - Each finished session is saved with its start, end, length, mode, an optional one-line note and
   an optional project tag.
 - A "Today" list with a total.
