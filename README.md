@@ -124,4 +124,4 @@ The icons are drawn by `apps/desktop/scripts/make-icons.py`.
 
 ## Licence
 
-AGPL-3.0-only. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
