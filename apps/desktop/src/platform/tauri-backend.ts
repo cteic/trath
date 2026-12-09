@@ -41,19 +41,19 @@ export function createTauriBackend(): Backend {
       await invoke('tray_set_title', { title });
     },
     onTick(listener) {
-      let stopped = false;
+      let isStopped = false;
       let unlisten: (() => void) | null = null;
       void listen(TICK_EVENT, () => {
         listener();
       }).then((stop) => {
-        if (stopped) {
+        if (isStopped) {
           stop();
         } else {
           unlisten = stop;
         }
       });
       return () => {
-        stopped = true;
+        isStopped = true;
         unlisten?.();
       };
     },

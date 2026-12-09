@@ -3,7 +3,7 @@ packages:
   - packages/*
 
 catalog:
-  '@cteic/eslint-config': 1.0.1
+  '@cteic/eslint-config': 3.0.1
   '@cteic/prettier-config': 1.1.1
   '@cteic/tsconfig': 1.0.2
   '@cteic/vitest-config': 1.0.2

@@ -1,6 +1,6 @@
 import { isRecord, isWholeNumber } from '../guards';
 import { isTimerMode, type TimerMode } from './modes';
-import { IDLE, type TimerSettings, type TimerState } from './timer';
+import { IDLE, type RunningState, type TimerSettings, type TimerState } from './timer';
 
 export const SNAPSHOT_VERSION = 1;
 
@@ -19,38 +19,56 @@ export const DEFAULT_SNAPSHOT: Snapshot = {
   settings: { eyeBreaks: false },
 };
 
-function parseTimer(value: unknown): TimerState | null {
-  if (!isRecord(value)) {
+function isWholeNumberOrNull(value: unknown): value is number | null {
+  return value === null || isWholeNumber(value);
+}
+
+function parseBreak({ mode, startedAt, endsAt }: Record<string, unknown>): TimerState | null {
+  if (!isTimerMode(mode) || !isWholeNumber(startedAt) || !isWholeNumber(endsAt)) {
     return null;
   }
-  if (value.phase === 'idle') {
-    return IDLE;
-  }
-  if (value.phase === 'break') {
-    const { mode, startedAt, endsAt } = value;
-    if (!isTimerMode(mode) || !isWholeNumber(startedAt) || !isWholeNumber(endsAt)) {
-      return null;
-    }
-    return { phase: 'break', mode, startedAt, endsAt };
-  }
-  if (value.phase !== 'running') {
+  return { phase: 'break', mode, startedAt, endsAt };
+}
+
+function hasRunningClock({
+  startedAt,
+  pausedAt,
+  pausedMs,
+  eyeMarks,
+  eyeRestUntil,
+}: Record<string, unknown>): boolean {
+  return (
+    isWholeNumber(startedAt) &&
+    isWholeNumberOrNull(pausedAt) &&
+    isWholeNumber(pausedMs) &&
+    isWholeNumber(eyeMarks) &&
+    isWholeNumberOrNull(eyeRestUntil)
+  );
+}
+
+function hasRunningLabels({ id, mode, note, project }: Record<string, unknown>): boolean {
+  return (
+    typeof id === 'string' &&
+    id !== '' &&
+    isTimerMode(mode) &&
+    typeof note === 'string' &&
+    typeof project === 'string'
+  );
+}
+
+type RunningFields = Omit<RunningState, 'phase'>;
+
+function isRunningFields(
+  value: Record<string, unknown>
+): value is Record<string, unknown> & RunningFields {
+  return hasRunningClock(value) && hasRunningLabels(value);
+}
+
+function parseRunning(value: Record<string, unknown>): TimerState | null {
+  if (!isRunningFields(value)) {
     return null;
   }
   const { id, mode, startedAt, pausedAt, pausedMs, note, project, eyeMarks, eyeRestUntil } = value;
-  if (
-    typeof id !== 'string' ||
-    id === '' ||
-    !isTimerMode(mode) ||
-    !isWholeNumber(startedAt) ||
-    !(pausedAt === null || isWholeNumber(pausedAt)) ||
-    !isWholeNumber(pausedMs) ||
-    typeof note !== 'string' ||
-    typeof project !== 'string' ||
-    !isWholeNumber(eyeMarks) ||
-    !(eyeRestUntil === null || isWholeNumber(eyeRestUntil))
-  ) {
-    return null;
-  }
   return {
     phase: 'running',
     id,
@@ -63,6 +81,22 @@ function parseTimer(value: unknown): TimerState | null {
     eyeMarks,
     eyeRestUntil,
   };
+}
+
+function parseTimer(value: unknown): TimerState | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  switch (value.phase) {
+    case 'idle':
+      return IDLE;
+    case 'break':
+      return parseBreak(value);
+    case 'running':
+      return parseRunning(value);
+    default:
+      return null;
+  }
 }
 
 /**
