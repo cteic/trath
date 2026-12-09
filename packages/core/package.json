@@ -1,7 +1,7 @@
 {
   "name": "@trath/core",
-  "version": "1.0.0",
-  "license": "AGPL-3.0-only",
+  "version": "1.0.1",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "exports": {

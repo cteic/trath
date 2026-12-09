@@ -1,9 +1,9 @@
 [package]
 name = "desktop"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 rust-version = "1.90"
-license = "AGPL-3.0-only"
+license = "MIT"
 publish = false
 
 [lib]
