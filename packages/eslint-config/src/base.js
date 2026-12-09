@@ -2,8 +2,6 @@ import { defineConfig } from 'eslint/config';
 
 import { createConfig } from '@cteic/eslint-config';
 
-import { kebabCaseFilename } from './kebab-case-filename.js';
-
 export const LINTED_FILES = ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'];
 
 /** The foundry config loads the TypeScript rules for these files only. */
@@ -15,13 +13,6 @@ export const ENUM_MESSAGE = 'Do not use enum. Use a const object or a union type
 
 export const TOP_LEVEL_ARROW_MESSAGE =
   'Use a function declaration for a top-level function. Arrow functions are for callbacks only.';
-
-/** @type {import('eslint').ESLint.Plugin} */
-export const filenamesPlugin = {
-  rules: {
-    'kebab-case': kebabCaseFilename,
-  },
-};
 
 /** @type {import('eslint').Linter.RulesRecord} */
 export const banRules = {
@@ -46,7 +37,6 @@ export const banRules = {
   '@typescript-eslint/no-non-null-assertion': 'error',
   '@typescript-eslint/no-explicit-any': 'error',
   '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
-  'filenames/kebab-case': 'error',
   'prefer-const': 'error',
   'no-nested-ternary': 'error',
 };
@@ -57,8 +47,9 @@ export const banRules = {
  */
 
 /**
- * The cteic foundry config, plus the rules Tráth adds on top: kebab-case file
- * names, function declarations at the top level and interfaces for shapes.
+ * The cteic foundry config, plus the rules Tráth adds on top: function
+ * declarations at the top level and interfaces for shapes. The foundry config
+ * already requires kebab-case file names.
  *
  * @param {EslintConfigOptions} [options]
  * @returns {import('eslint').Linter.Config[]}
@@ -70,7 +61,6 @@ export function createEslintConfig(options = {}) {
     ...createConfig({ ignores: [...DEFAULT_IGNORES, ...ignores] }),
     {
       files: LINTED_FILES,
-      plugins: { filenames: filenamesPlugin },
       rules: Object.fromEntries(
         Object.entries(banRules).filter(([name]) => !name.startsWith('@typescript-eslint/'))
       ),

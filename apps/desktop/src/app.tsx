@@ -37,18 +37,16 @@ export function trayTitle(view: TimerView): string | null {
   }
 }
 
-export function App({ backend, clock = systemClock, newId = randomId }: AppProps) {
-  const timer = useTimer(backend, clock, newId);
-  const { ready, snapshot, now, toggle, stop } = timer;
-  const view = timerView(snapshot.timer, now, snapshot.mode);
-  const title = ready ? trayTitle(view) : null;
-
+/** Keeps the menu-bar text in step with the timer. */
+function useTrayTitle(backend: Backend, title: string | null) {
   useEffect(() => {
     backend.setTrayTitle(title).catch(() => {
       // The menu-bar text is a nicety. The window still shows the time.
     });
   }, [backend, title]);
+}
 
+function useShortcuts(toggle: () => void, stop: () => void) {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const shortcut = shortcutFor(event);
@@ -67,6 +65,14 @@ export function App({ backend, clock = systemClock, newId = randomId }: AppProps
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [toggle, stop]);
+}
+
+export function App({ backend, clock = systemClock, newId = randomId }: AppProps) {
+  const timer = useTimer(backend, clock, newId);
+  const { ready, snapshot, now, toggle, stop } = timer;
+  const view = timerView(snapshot.timer, now, snapshot.mode);
+  useTrayTitle(backend, ready ? trayTitle(view) : null);
+  useShortcuts(toggle, stop);
 
   return (
     <main className="app" aria-busy={!ready}>

@@ -13,21 +13,31 @@ export interface Session {
   project: string | null;
 }
 
+function isTextOrNull(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+function hasSessionTimes({ startedAt, endedAt, durationMs }: Record<string, unknown>): boolean {
+  return (
+    isWholeNumber(startedAt) &&
+    isWholeNumber(endedAt) &&
+    endedAt >= startedAt &&
+    isWholeNumber(durationMs)
+  );
+}
+
 export function isSession(value: unknown): value is Session {
   if (!isRecord(value)) {
     return false;
   }
-  const { id, startedAt, endedAt, durationMs, mode, note, project } = value;
+  const { id, mode, note, project } = value;
   return (
     typeof id === 'string' &&
     id !== '' &&
-    isWholeNumber(startedAt) &&
-    isWholeNumber(endedAt) &&
-    endedAt >= startedAt &&
-    isWholeNumber(durationMs) &&
+    hasSessionTimes(value) &&
     isTimerMode(mode) &&
-    (note === null || typeof note === 'string') &&
-    (project === null || typeof project === 'string')
+    isTextOrNull(note) &&
+    isTextOrNull(project)
   );
 }
 

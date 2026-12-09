@@ -133,10 +133,10 @@ function tickBreak(state: BreakState, at: number): TimerResult {
   if (at < state.endsAt) {
     return unchanged(state);
   }
-  const stale = at - state.endsAt > STALE_NOTICE_MS;
+  const isStale = at - state.endsAt > STALE_NOTICE_MS;
   return {
     state: IDLE,
-    effects: stale ? [] : [{ type: 'NOTIFY', kind: 'break-done', mode: state.mode }],
+    effects: isStale ? [] : [{ type: 'NOTIFY', kind: 'break-done', mode: state.mode }],
   };
 }
 
@@ -163,20 +163,23 @@ function finishWork(state: RunningState, at: number, workMs: number): TimerResul
   return { state: afterBreak.state, effects: [...effects, ...afterBreak.effects] };
 }
 
-function tickEye(
-  state: RunningState,
-  at: number,
-  active: number,
-  workMs: number | null,
-  settings: TimerSettings
-): TimerResult {
+/** Where a running session stands at one tick. */
+interface EyeTick {
+  at: number;
+  /** Work time so far. */
+  active: number;
+  workMs: number | null;
+  settings: TimerSettings;
+}
+
+function tickEye(state: RunningState, { at, active, workMs, settings }: EyeTick): TimerResult {
   const marks = Math.floor(active / EYE_INTERVAL_MS);
   if (marks > state.eyeMarks) {
     const markActive = marks * EYE_INTERVAL_MS;
     const late = active - markActive;
-    const nearBreak = workMs !== null && workMs - markActive <= EYE_SUPPRESS_MS;
-    const show = settings.eyeBreaks && !nearBreak && late <= STALE_NOTICE_MS;
-    if (!show) {
+    const isNearBreak = workMs !== null && workMs - markActive <= EYE_SUPPRESS_MS;
+    const shouldShow = settings.eyeBreaks && !isNearBreak && late <= STALE_NOTICE_MS;
+    if (!shouldShow) {
       return unchanged({ ...state, eyeMarks: marks });
     }
     return {
@@ -199,7 +202,36 @@ function tickRunning(state: RunningState, at: number, settings: TimerSettings): 
   if (workMs !== null && active >= workMs) {
     return finishWork(state, at, workMs);
   }
-  return tickEye(state, at, active, workMs, settings);
+  return tickEye(state, { at, active, workMs, settings });
+}
+
+function pause(state: RunningState, at: number): TimerResult {
+  if (state.pausedAt !== null) {
+    return unchanged(state);
+  }
+  return unchanged({
+    ...state,
+    pausedAt: Math.max(at, state.startedAt),
+    eyeRestUntil: null,
+  });
+}
+
+function resume(state: RunningState, at: number): TimerResult {
+  if (state.pausedAt === null) {
+    return unchanged(state);
+  }
+  return unchanged({
+    ...state,
+    pausedAt: null,
+    pausedMs: state.pausedMs + Math.max(0, at - state.pausedAt),
+  });
+}
+
+function edit(state: RunningState, note: string, project: string): TimerResult {
+  if (note === state.note && project === state.project) {
+    return unchanged(state);
+  }
+  return unchanged({ ...state, note, project });
 }
 
 function transitionRunning(
@@ -209,30 +241,13 @@ function transitionRunning(
 ): TimerResult {
   switch (event.type) {
     case 'PAUSE':
-      if (state.pausedAt !== null) {
-        return unchanged(state);
-      }
-      return unchanged({
-        ...state,
-        pausedAt: Math.max(event.at, state.startedAt),
-        eyeRestUntil: null,
-      });
+      return pause(state, event.at);
     case 'RESUME':
-      if (state.pausedAt === null) {
-        return unchanged(state);
-      }
-      return unchanged({
-        ...state,
-        pausedAt: null,
-        pausedMs: state.pausedMs + Math.max(0, event.at - state.pausedAt),
-      });
+      return resume(state, event.at);
     case 'STOP':
       return stop(state, event.at);
     case 'EDIT':
-      if (event.note === state.note && event.project === state.project) {
-        return unchanged(state);
-      }
-      return unchanged({ ...state, note: event.note, project: event.project });
+      return edit(state, event.note, event.project);
     case 'TICK':
       return tickRunning(state, event.at, settings);
     case 'START':

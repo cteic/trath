@@ -1,6 +1,5 @@
 import {
   dayKey,
-  DEFAULT_SNAPSHOT,
   noticeText,
   parseSnapshot,
   sortSessions,
@@ -11,14 +10,19 @@ import {
   type TimerEvent,
   type TimerMode,
 } from '@trath/core';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, type RefObject } from 'react';
 
 import type { Backend } from '../platform/backend';
+import {
+  message,
+  useSessionSaver,
+  useTimerStore,
+  useWriteQueue,
+  type Draft,
+  type TimerStore,
+} from './timer-store';
 
-export interface Draft {
-  note: string;
-  project: string;
-}
+export type { Draft } from './timer-store';
 
 export interface TimerModel {
   /** False until the saved state and the log have loaded. */
@@ -38,82 +42,39 @@ export interface TimerModel {
   setDraft: (draft: Draft) => void;
 }
 
-const EMPTY_DRAFT: Draft = { note: '', project: '' };
-
-function message(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-  return typeof error === 'string' ? error : 'Unknown error';
+interface Machine {
+  commit: (next: Snapshot) => void;
+  send: (event: TimerEvent) => void;
+  sendDraft: () => void;
 }
 
-/**
- * Runs the timer: feeds events to the pure state machine in `@trath/core`,
- * carries out the effects it asks for and keeps the saved state on disk in
- * step. All timing comes from `clock`. Ticks only say "look at the clock".
- */
-export function useTimer(backend: Backend, clock: () => number, newId: () => string): TimerModel {
-  const [ready, setReady] = useState(false);
-  const [snapshot, setSnapshot] = useState<Snapshot>(DEFAULT_SNAPSHOT);
-  const [now, setNow] = useState(clock);
-  const [sessions, setSessions] = useState<Session[]>([]);
-  const [skipped, setSkipped] = useState(0);
-  const [draft, setDraftState] = useState<Draft>(EMPTY_DRAFT);
-  const [error, setError] = useState<string | null>(null);
+interface MachineOptions {
+  backend: Backend;
+  store: TimerStore;
+  enqueue: (task: () => Promise<void>) => void;
+  saveSession: (session: Session) => void;
+}
 
-  const readyRef = useRef(false);
-  const snapshotRef = useRef<Snapshot>(DEFAULT_SNAPSHOT);
-  const draftRef = useRef<Draft>(EMPTY_DRAFT);
-  const nowRef = useRef(now);
-  // Writes run one at a time, in order: a session reaches the log before the
-  // state that no longer holds it is saved.
-  const queueRef = useRef<Promise<void>>(Promise.resolve());
-  const unsavedRef = useRef<Session[]>([]);
+interface Wiring {
+  backend: Backend;
+  clock: () => number;
+  store: TimerStore;
+  machine: Machine;
+  saveSession: (session: Session) => void;
+  unsavedRef: RefObject<Session[]>;
+}
 
-  const enqueue = useCallback((task: () => Promise<void>) => {
-    queueRef.current = queueRef.current.then(task).catch((caught: unknown) => {
-      setError(message(caught));
-    });
-  }, []);
-
-  const look = useCallback((at: number) => {
-    nowRef.current = at;
-    setNow(at);
-  }, []);
-
-  const saveSession = useCallback(
-    (session: Session) => {
-      enqueue(async () => {
-        try {
-          await backend.appendSession(session);
-          unsavedRef.current = unsavedRef.current.filter((other) => other.id !== session.id);
-          if (unsavedRef.current.length === 0) {
-            setError(null);
-          }
-        } catch (caught) {
-          if (!unsavedRef.current.some((other) => other.id === session.id)) {
-            unsavedRef.current = [...unsavedRef.current, session];
-          }
-          setError(`Could not save the session. It will be tried again. (${message(caught)})`);
-        }
-      });
-    },
-    [backend, enqueue]
-  );
+/** Feeds events to the pure state machine and carries out the effects it asks for. */
+function useMachine({ backend, store, enqueue, saveSession }: MachineOptions): Machine {
+  const { snapshotRef, draftRef, setSessions, applyDraft, showSnapshot } = store;
 
   const commit = useCallback(
     (next: Snapshot) => {
-      snapshotRef.current = next;
-      setSnapshot(next);
+      showSnapshot(next);
       enqueue(() => backend.saveState(next));
     },
-    [backend, enqueue]
+    [backend, enqueue, showSnapshot]
   );
-
-  const applyDraft = useCallback((next: Draft) => {
-    draftRef.current = next;
-    setDraftState(next);
-  }, []);
 
   const runEffect = useCallback(
     (effect: TimerEffect) => {
@@ -130,7 +91,7 @@ export function useTimer(backend: Backend, clock: () => number, newId: () => str
       }
       enqueue(() => backend.notify(noticeText(effect.kind, effect.mode)));
     },
-    [applyDraft, backend, enqueue, saveSession]
+    [applyDraft, backend, draftRef, enqueue, saveSession, setSessions]
   );
 
   const send = useCallback(
@@ -143,44 +104,65 @@ export function useTimer(backend: Backend, clock: () => number, newId: () => str
         commit({ ...current, timer: result.state });
       }
     },
-    [commit, runEffect]
+    [commit, runEffect, snapshotRef]
   );
 
   const sendDraft = useCallback(() => {
     send({ type: 'EDIT', note: draftRef.current.note, project: draftRef.current.project });
-  }, [send]);
+  }, [draftRef, send]);
+
+  return { commit, send, sendDraft };
+}
+
+function useInitialLoad({ backend, clock, store, machine }: Wiring) {
+  const { showSnapshot, setSessions, setSkipped, setError, applyDraft, markReady, look } = store;
+  const { send } = machine;
 
   useEffect(() => {
-    let cancelled = false;
+    let isCancelled = false;
     Promise.all([backend.loadState(), backend.listSessions()])
       .then(([saved, log]) => {
-        if (cancelled) {
+        if (isCancelled) {
           return;
         }
         const loaded = parseSnapshot(saved);
-        snapshotRef.current = loaded;
-        setSnapshot(loaded);
+        showSnapshot(loaded);
         setSessions(log.sessions);
         setSkipped(log.skipped);
         if (loaded.timer.phase === 'running') {
           applyDraft({ note: loaded.timer.note, project: loaded.timer.project });
         }
-        readyRef.current = true;
-        setReady(true);
+        markReady();
         // Catch up on whatever happened while the app was closed.
         const at = clock();
         look(at);
         send({ type: 'TICK', at });
       })
       .catch((caught: unknown) => {
-        if (!cancelled) {
+        if (!isCancelled) {
           setError(`Could not load saved data. (${message(caught)})`);
         }
       });
     return () => {
-      cancelled = true;
+      isCancelled = true;
     };
-  }, [applyDraft, backend, clock, look, send]);
+  }, [
+    applyDraft,
+    backend,
+    clock,
+    look,
+    markReady,
+    send,
+    setError,
+    setSessions,
+    setSkipped,
+    showSnapshot,
+  ]);
+}
+
+function useTicks({ backend, clock, store, machine, saveSession, unsavedRef }: Wiring) {
+  const { readyRef, snapshotRef, nowRef, look } = store;
+  const { send, sendDraft } = machine;
 
   useEffect(() => {
     return backend.onTick(() => {
@@ -200,7 +182,23 @@ export function useTimer(backend: Backend, clock: () => number, newId: () => str
       sendDraft();
       send({ type: 'TICK', at });
     });
-  }, [backend, clock, look, saveSession, send, sendDraft]);
+  }, [
+    backend,
+    clock,
+    look,
+    nowRef,
+    readyRef,
+    saveSession,
+    send,
+    sendDraft,
+    snapshotRef,
+    unsavedRef,
+  ]);
+}
+
+function useRunControls({ clock, store, machine }: Wiring, newId: () => string) {
+  const { readyRef, snapshotRef, draftRef, look } = store;
+  const { send, sendDraft } = machine;
 
   const toggle = useCallback(() => {
     if (!readyRef.current) {
@@ -214,7 +212,7 @@ export function useTimer(backend: Backend, clock: () => number, newId: () => str
       return;
     }
     send({ type: 'START', at, mode, id: newId(), ...draftRef.current });
-  }, [clock, look, newId, send]);
+  }, [clock, draftRef, look, newId, readyRef, send, snapshotRef]);
 
   const stop = useCallback(() => {
     if (!readyRef.current) {
@@ -224,7 +222,14 @@ export function useTimer(backend: Backend, clock: () => number, newId: () => str
     look(at);
     sendDraft();
     send({ type: 'STOP', at });
-  }, [clock, look, send, sendDraft]);
+  }, [clock, look, readyRef, send, sendDraft]);
+
+  return { toggle, stop };
+}
+
+function useSettingControls({ store, machine }: Wiring) {
+  const { readyRef, snapshotRef } = store;
+  const { commit } = machine;
 
   const setMode = useCallback(
     (mode: TimerMode) => {
@@ -233,7 +238,7 @@ export function useTimer(backend: Backend, clock: () => number, newId: () => str
         commit({ ...current, mode });
       }
     },
-    [commit]
+    [commit, readyRef, snapshotRef]
   );
 
   const setEyeBreaks = useCallback(
@@ -243,21 +248,45 @@ export function useTimer(backend: Backend, clock: () => number, newId: () => str
         commit({ ...current, settings: { ...current.settings, eyeBreaks: on } });
       }
     },
-    [commit]
+    [commit, readyRef, snapshotRef]
   );
 
+  return { setMode, setEyeBreaks };
+}
+
+/**
+ * Runs the timer: feeds events to the pure state machine in `@trath/core`,
+ * carries out the effects it asks for and keeps the saved state on disk in
+ * step. All timing comes from `clock`. Ticks only say "look at the clock".
+ */
+export function useTimer(backend: Backend, clock: () => number, newId: () => string): TimerModel {
+  const store = useTimerStore(clock);
+  const enqueue = useWriteQueue(store.setError);
+  const { saveSession, unsavedRef } = useSessionSaver({
+    backend,
+    enqueue,
+    setError: store.setError,
+  });
+  const machine = useMachine({ backend, store, enqueue, saveSession });
+  const wiring: Wiring = { backend, clock, store, machine, saveSession, unsavedRef };
+
+  useInitialLoad(wiring);
+  useTicks(wiring);
+  const { toggle, stop } = useRunControls(wiring, newId);
+  const { setMode, setEyeBreaks } = useSettingControls(wiring);
+
   return {
-    ready,
-    snapshot,
-    now,
-    sessions,
-    skipped,
-    draft,
-    error,
+    ready: store.isReady,
+    snapshot: store.snapshot,
+    now: store.now,
+    sessions: store.sessions,
+    skipped: store.skipped,
+    draft: store.draft,
+    error: store.error,
     toggle,
     stop,
     setMode,
     setEyeBreaks,
-    setDraft: applyDraft,
+    setDraft: store.applyDraft,
   };
 }

@@ -6,6 +6,10 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(TYPING_TARGETS) !== null;
 }
 
+function isPlainSpace(event: KeyboardEvent): boolean {
+  return event.key === ' ' && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
+}
+
 /**
  * Space starts, pauses or resumes. Cmd+Enter (Ctrl+Enter elsewhere) stops and
  * saves. Space is left alone in a text field, where it types, and on a
@@ -18,9 +22,7 @@ export function shortcutFor(event: KeyboardEvent): Shortcut | null {
   if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
     return 'stop';
   }
-  const plainSpace =
-    event.key === ' ' && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
-  if (plainSpace && !isTypingTarget(event.target)) {
+  if (isPlainSpace(event) && !isTypingTarget(event.target)) {
     return 'toggle';
   }
   return null;

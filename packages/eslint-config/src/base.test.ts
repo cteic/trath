@@ -68,7 +68,7 @@ describe('bans', () => {
     {
       ban: 'a non-kebab-case file name',
       file: 'NotKebabCase.ts',
-      ruleId: 'filenames/kebab-case',
+      ruleId: 'cteic/filename-case',
     },
   ])('fails at error level on $ban', async ({ file, ruleId, message }) => {
     const messages = await lintMessages(file);
