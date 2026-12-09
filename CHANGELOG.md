@@ -4,7 +4,7 @@ All notable changes to Tráth are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.0.1] - 2026-12-08
+## [1.0.1] - 2026-12-09
 
 ### Changed
 
@@ -12,6 +12,10 @@ All notable changes to Tráth are listed here. The format follows
   General Public License v3.0 only.
 - The README says when the 20-20-20 eye reminder fires in each mode. Pomodoro shows none, because
   its only 20-minute mark falls 5 minutes before the break.
+
+### Security
+
+- `serde_json` is updated to 1.0.157 for advisory RUSTSEC-2026-0659.
 
 ## [1.0.0] - 2026-11-26
 
