@@ -120,7 +120,7 @@ describe('installed typescript-eslint', () => {
     const require = createRequire(import.meta.url);
     const manifest: unknown = require('typescript-eslint/package.json');
 
-    expect(manifest).toMatchObject({ version: '8.72.2' });
+    expect(manifest).toMatchObject({ version: '8.75.0' });
   });
 
   it('ships every @typescript-eslint rule the bans name', () => {
