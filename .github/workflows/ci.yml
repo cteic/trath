@@ -16,6 +16,7 @@ jobs:
   checks:
     uses: cteic/foundry/.github/workflows/checks.yml@5fb07ddb5374ecebad5e2aeece6a0f04ea423cfc # dev, 2026-11-26
     with:
+      node-version: '26'
       build-command: pnpm build
       rust: true
       rust-working-directory: apps/desktop/src-tauri
