@@ -35,6 +35,27 @@ Tráth is Irish for "a time, a period".
 - Light and dark, following the system.
 - No accounts, no network calls, no telemetry.
 
+## Install
+
+There is no download yet. Build the app from source on the Mac that will run it:
+
+```sh
+pnpm install
+pnpm tauri build
+```
+
+The app lands at `apps/desktop/src-tauri/target/release/bundle/macos/Tráth.app`. Drag it into
+`/Applications`. The tools you need are listed under [Develop](#develop).
+
+Builds are unsigned and not notarised. Tráth has no Apple Developer ID signature, and Apple has
+not scanned it.
+
+- An app you built on the same Mac opens as normal.
+- An app copied from another Mac, by download or AirDrop, is blocked on first launch. macOS says
+  Apple could not verify that "Tráth" is free of malware. To open it on macOS 15 or later, go to
+  System Settings, Privacy & Security, and click Open Anyway. On earlier versions, Control-click
+  the app and choose Open.
+
 ## Keys
 
 | Key       | Action                 |
@@ -106,7 +127,7 @@ timers.
 
 ## Develop
 
-You need Node 24, pnpm 12, Rust 1.90 or later and the Xcode Command Line Tools. With
+You need Node 26, pnpm 12, Rust 1.90 or later and the Xcode Command Line Tools. With
 [mise](https://mise.jdx.dev), `mise install` picks up Node and pnpm from `.mise.toml`.
 
 ```sh
